@@ -32,6 +32,9 @@ let products = [];
 let request = null;
 let bag = loadBag();
 let filter = { q: "", type: "" };
+// The shop shows this many pieces at first, and this many more on each "Show more" tap.
+const PAGE = 48;
+let shown = PAGE;
 let loadFailed = false;
 
 // ---------- tabs ----------
@@ -90,7 +93,7 @@ function drawTypes() {
   for (const t of ["", ...types]) {
     box.append(h("button", {
       type: "button", class: "chip", "aria-pressed": String(filter.type === t),
-      onclick: () => { filter.type = t; drawTypes(); drawGrid(); },
+      onclick: () => { filter.type = t; shown = PAGE; drawTypes(); drawGrid(); },
     }, t || "All"));
   }
 }
@@ -102,7 +105,7 @@ function drawGrid() {
     .filter((p) => !filter.type || p.type === filter.type)
     .filter((p) => !q || `${p.title} ${p.type} ${p.description}`.toLowerCase().includes(q))
     .sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a)));
-  grid.replaceChildren(...list.map((p) => h("li", {},
+  grid.replaceChildren(...list.slice(0, shown).map((p) => h("li", {},
     h("button", { type: "button", class: "tile", onclick: () => openProduct(p), "aria-label": `${p.title}, ${fmt(minPrice(p))}${isAvailable(p) ? "" : ", sold out"}` },
       h("span", { class: "tile-img" }, p.image ? h("img", { src: p.image, alt: "", loading: "lazy", width: "600", height: "600" }) : h("span", { class: "noimg" }, "3D")),
       p.customizable ? h("span", { class: "badge" }, "Personalize") : null,
@@ -114,6 +117,9 @@ function drawGrid() {
   const empty = !products.length;
   $(".shop-tools").hidden = empty;
   grid.hidden = !list.length;
+  const more = $("[data-more]");
+  more.hidden = list.length <= shown;
+  more.textContent = `Show more (${list.length - shown} left)`;
   if (loadFailed) return;
   if (empty) {
     note.textContent = "";
@@ -121,7 +127,13 @@ function drawGrid() {
     $("[data-nudge-text]").textContent = "The shop is being restocked. Tell us what you're after, or send your own idea, and we'll quote it for free.";
   } else note.textContent = list.length ? "" : "Nothing matches that. Try another word, or request it below.";
 }
-$("[data-search]").addEventListener("input", (e) => { filter.q = e.target.value; drawGrid(); });
+$("[data-search]").addEventListener("input", (e) => { filter.q = e.target.value; shown = PAGE; drawGrid(); });
+$("[data-more]").addEventListener("click", () => {
+  const from = shown;
+  shown += PAGE;
+  drawGrid();
+  $$("[data-grid] .tile")[from]?.focus({ preventScroll: true });
+});
 
 // ---------- product sheet ----------
 const pdDialog = $("[data-product]");

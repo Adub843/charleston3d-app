@@ -37,6 +37,7 @@ h2 { font-size: 1.4rem; margin: 0 0 .5rem; }
 .btn.ghost:hover { border-color: var(--navy); }
 .btn[disabled] { opacity: .55; cursor: not-allowed; }
 .btn.full { width: 100%; }
+.btn.more { display: flex; margin: 0 auto 28px; }
 .linkish { background: none; border: 0; padding: 0; color: var(--teal); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .linkish.danger { color: var(--danger); }
 
