@@ -42,5 +42,25 @@ jobs:
           [ -f CNAME ] && cp CNAME _site/ || true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
-      - id: deployment
+      # GitHub sometimes can't see a just-uploaded artifact yet ("Fetching artifact metadata failed"),
+      # which failed about one run in 70 and sent a failure email each time. Try up to three times,
+      # 30 s apart. The job still fails (and emails) only if all three tries fail.
+      - id: deploy1
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+      - name: Wait before the second try
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 30
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Wait before the last try
+        if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure'
+        run: sleep 60
+      - id: deploy3
+        if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - id: deployment
+        name: Report the Pages address
+        run: echo "page_url=${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url || steps.deploy3.outputs.page_url }}" >> "$GITHUB_OUTPUT"
